@@ -328,7 +328,12 @@ class AgenticRunner(ResumableTaskRunner):
                 i += 1
                 global_idx += 1
 
-            final = self._synthesize(query, all_results, config)
+            # If the final step asked a question there is no next step to
+            # consume the reply. Keep the saved task query unchanged.
+            synthesis_query = query
+            if pending_answer:
+                synthesis_query += f"\n\nUser clarification: {pending_answer}"
+            final = self._synthesize(synthesis_query, all_results, config)
             self.state_mgr.complete_task(task_id, final)
 
             # Compounding payoff: distill a new reusable recipe if existing
