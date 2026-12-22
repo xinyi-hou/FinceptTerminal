@@ -213,7 +213,8 @@ class AgenticRunner(ResumableTaskRunner):
             # replans so step checkpoints stay densely packed in steps_json.
             all_results: List[Dict[str, Any]] = list(completed_steps)
             global_idx = len(completed_steps)
-            i = global_idx
+            # Only checkpoints written since this plan was installed advance it.
+            i = global_idx - plan.get("_checkpoint_offset", 0)
             reflector_enabled = bool(config.get("agentic", {}).get("reflector", True))
 
             while True:
@@ -300,6 +301,7 @@ class AgenticRunner(ResumableTaskRunner):
                         break
                     if decision.decision == "replan":
                         plan = self._replan(query, config, all_results, decision.replan_hint)
+                        plan["_checkpoint_offset"] = len(all_results)
                         self.state_mgr.save_plan(task_id, plan)
                         self._emit("replanned",
                                    {"task_id": task_id, "plan": plan,
